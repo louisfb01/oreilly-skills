@@ -12,7 +12,7 @@ By [Louis-François Bouchard](https://www.louisbouchard.ai/), CTO and co-founder
 | 2 · Nov 17, 2026 | [A second brain my agents can read](weeks/02-second-brain/) | Points to [obsidian-agent-vault-template](https://github.com/louisfb01/obsidian-agent-vault-template), a ready-to-use vault with rules, skills and a feedback loop, and the [slides (PDF)](weeks/02-second-brain/second-brain-my-agents-can-read-slides.pdf) |
 | 3 · Nov 24, 2026 | [Artifacts mastermind](weeks/03-artifacts/) | The [`html-prototypes`](skills/html-prototypes/) skill: custom HTML pages and review pages your agent builds and reads back, and the [slides (PDF)](weeks/03-artifacts/artifacts-mastermind-slides.pdf) |
 | 4 · Dec 1, 2026 | [ToneBench: LLM judges I can trust](weeks/04-tonebench/) | The [`llm-judge-benchmark`](skills/llm-judge-benchmark/) skill and a judge-check script, and the [slides (PDF)](weeks/04-tonebench/tonebench-slides.pdf) |
-| 5 · Dec 8, 2026 | Scheduled tasks: work that runs without you | Coming soon |
+| 5 · Dec 8, 2026 | [Work that runs without me](weeks/05-scheduled-tasks/) | The [`scheduled-tasks`](skills/scheduled-tasks/) skill: from a task that works in a thread to a safe daily automation, with you in the loop |
 | 6 | Coming soon | |
 
 ## Install the skills
