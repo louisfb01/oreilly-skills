@@ -4,6 +4,8 @@ O'Reilly Skills Live, Dec 1, 2026. How we built ToneBench (benchmark.towardsai.c
 
 **Slides:** [ToneBench (PDF, 47 slides)](tonebench-slides.pdf)
 
+**Skill:** [`llm-judge-benchmark`](../../skills/llm-judge-benchmark/): build a benchmark for your own task and measure your judges against your own ratings, with a small script (`scripts/judge_check.py`) for agreement, repeatability, score spikes and lab bias.
+
 **The benchmark:** [benchmark.towardsai.com](https://benchmark.towardsai.com), with the full methodology.
 
 ## Building your own eval? What I'd do first
