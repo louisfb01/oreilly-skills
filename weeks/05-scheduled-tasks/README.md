@@ -4,7 +4,10 @@ O'Reilly Skills Live, Dec 8, 2026. Scheduled tasks and everything I stopped doin
 
 **Slides:** [scheduled-tasks-slides.pdf](scheduled-tasks-slides.pdf) (22 slides; Lucas's setup part is not included yet).
 
-**Skill:** [`scheduled-tasks`](../../skills/scheduled-tasks/). How to go from a task that works in a thread to a skill to a schedule, what every run must do, and how to stay in the loop where it counts.
+**Two skills this week:**
+
+- [`scheduled-tasks`](../../skills/scheduled-tasks/): how to go from a task that works in a thread to a skill to a schedule, what every run must do, and how to stay in the loop where it counts.
+- [`agent-status-board`](../../skills/agent-status-board/): your own board for every agent you run, across several Claude accounts and Codex: green runs, red stopped, yellow needs you, tokens and time per task against its usual. Comes with a read-only collector and a page you can open or publish.
 
 ## Use it
 
@@ -15,3 +18,9 @@ Install the skill (see the [main README](../../README.md#install-the-skills)), d
 ## Make it yours
 
 Decide where you want to be in the loop (an email reply, a tick in a page) and tell your agent; it goes in the skill. Every correction goes to `FEEDBACK.md`; the ones you repeat become rules.
+
+## The board
+
+Install `agent-status-board`, then ask:
+
+> Use the agent-status-board skill. Set it up for my Claude accounts and Codex on this machine, check the colors against three jobs I know, then refresh it every 10 minutes and email me once a day only if something is down.

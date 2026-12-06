@@ -17,6 +17,10 @@ Keep for yourself: work that needs taste (editing, writing a talk), and the deci
 
 If it doesn't need judgment, it doesn't need a model: use a plain script (cron or launchd), zero tokens.
 
+## Start with a messy prompt, but all the context
+
+The first prompt can be messy, typos and all, but it needs everything: what you want, who it is for, what you already have, and the limits (how many per day, what it may do alone, what it must never do without you). The agent can't guess what you didn't say. End with "suggest a better way to do this".
+
 ## The path: thread, skill, new chat, schedule
 
 Never schedule something that hasn't worked by hand.
@@ -45,6 +49,8 @@ Read its open feedback first.
 | Claude Code scheduled task or loop | live pages, long jobs that need supervision, jobs that drive a browser all day |
 | Plain script (cron, launchd) | syncs, alerts, watchdogs, keep-alive loops for long jobs: no tokens |
 
+Keep the work in skills, not in the runner: then you can move a job from Codex to Claude (or another agent) whenever one is down, out of usage or better at it.
+
 For a long job (days or weeks), let a token-free shell loop keep the workers alive, and have the agent supervise and report.
 
 ## Every run
@@ -68,7 +74,7 @@ For a long job (days or weeks), let a token-free shell loop keep the workers ali
 2. **What it will do next, and why**, so you can step in before it happens.
 3. What it needs from you, if anything, and where it is blocked.
 
-Make it an email you want to read: the useful part first, numbers that agree, one screen on a phone.
+Make it an email you want to read: anything that needs you in a red box at the very top ("Action required" and the exact ask), then the useful stats and highlights, numbers that agree, one screen on a phone. You review the email, never the thread.
 
 **End**
 - Update the memory file (state only).
@@ -80,12 +86,15 @@ Make it an email you want to read: the useful part first, numbers that agree, on
 
 Put yourself in every important step, in a way that takes seconds:
 
-- **Approve by replying.** The run emails options ("five replies drafted, nothing posted"); you reply with a number; the agent watches your inbox for a few minutes and does exactly that.
+- **Approve by replying.** The run emails options ("five replies drafted, nothing posted"); you reply with a number, or your own wording; the agent watches your inbox for a few minutes after each email and does exactly that. If you disagree with "what I'll do next", your reply changes it before it happens.
 - **Tick in a page.** Drafts live in a page you can edit; you edit, tick "ready to send", and the next run sends that exact text.
 - **A shared page for a team.** Everyone and their agents work on the same page, with tasks per person; anyone can pick up where someone left off.
 - **A switch to pause.** Every automation that acts in your name has an on/off switch the run checks first.
 
 ## The daily review
+
+With many tasks running, add a board that shows every job's state, tokens and time against its usual (see the `agent-status-board` skill), so you only open what is yellow or red.
+
 
 Yes, this is more to manage. Bundle it: spend the first 20 to 30 minutes of your day on the reports, as you would on email: approve, correct, give the go. Then it runs, safely, while you do deep work. Once a day on long jobs, ask: "ETA and what's left?", and expect a table of done, left and blocked on.
 
