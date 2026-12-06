@@ -2,6 +2,8 @@
 
 O'Reilly Skills Live, Dec 8, 2026. Scheduled tasks and everything I stopped doing by hand: about 28 recurring jobs across Codex, Claude and plain scripts, a benchmark that ran for weeks on its own, client outreach where Claude warms people up and I approve every message, and how I review it all in the first half hour of my day.
 
+**Slides:** [scheduled-tasks-slides.pdf](scheduled-tasks-slides.pdf) (22 slides; Lucas's setup part is not included yet).
+
 **Skill:** [`scheduled-tasks`](../../skills/scheduled-tasks/). How to go from a task that works in a thread to a skill to a schedule, what every run must do, and how to stay in the loop where it counts.
 
 ## Use it
