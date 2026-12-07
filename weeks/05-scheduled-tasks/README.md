@@ -2,7 +2,7 @@
 
 O'Reilly Skills Live, Dec 8, 2026. Scheduled tasks and everything I stopped doing by hand: about 28 recurring jobs across Codex, Claude and plain scripts, a benchmark that ran for weeks on its own, client outreach where Claude warms people up and I approve every message, and how I review it all in the first half hour of my day.
 
-**Slides:** [scheduled-tasks-slides.pdf](scheduled-tasks-slides.pdf) (22 slides; Lucas's setup part is not included yet).
+**Slides:** [scheduled-tasks-slides.pdf](scheduled-tasks-slides.pdf) (25 slides; Lucas's setup part is not included yet).
 
 **Two skills this week:**
 
