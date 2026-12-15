@@ -13,7 +13,7 @@ By [Louis-François Bouchard](https://www.louisbouchard.ai/), CTO and co-founder
 | 3 · Nov 24, 2026 | [Artifacts mastermind](weeks/03-artifacts/) | The [`html-prototypes`](skills/html-prototypes/) skill: custom HTML pages and review pages your agent builds and reads back, and the [slides (PDF)](weeks/03-artifacts/artifacts-mastermind-slides.pdf) |
 | 4 · Dec 1, 2026 | [ToneBench: LLM judges I can trust](weeks/04-tonebench/) | The [`llm-judge-benchmark`](skills/llm-judge-benchmark/) skill and a judge-check script, and the [slides (PDF)](weeks/04-tonebench/tonebench-slides.pdf) |
 | 5 · Dec 8, 2026 | [Work that runs without me](weeks/05-scheduled-tasks/) | Two skills: [`scheduled-tasks`](skills/scheduled-tasks/) (from a task that works in a thread to a safe daily automation, with you in the loop) and [`agent-status-board`](skills/agent-status-board/) (one board for every Codex and Claude job across your accounts), and the [slides (PDF)](weeks/05-scheduled-tasks/scheduled-tasks-slides.pdf) |
-| 6 | Coming soon | |
+| 6 · Dec 15, 2026 | [Learning with agent skills](weeks/06-learning-with-agent-skills/) | From Lucas: how he learns with AI agents and skills, the [slides (PDF)](weeks/06-learning-with-agent-skills/learning-with-agent-skills-slides.pdf) and the [interactive deck (HTML)](weeks/06-learning-with-agent-skills/learning-with-agent-skills-deck.html) |
 
 ## Install the skills
 

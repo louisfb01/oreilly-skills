@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Skills Live · Session 6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ===== scene-deck engine: theme tokens =====
+   Lucas's presentation look: cream paper, near-black ink, one deep red.
+   Fraunces carries the voice, Inter the labels, Caveat the marker notes, JetBrains Mono the code. */
+:root{
+  --paper:#F5EDE0; --ink:#1F1B16; --muted:#6B5E52; --faint:#D9CCBA;
+  --accent:#9B2C2C; --accent-soft:#F5D9CF; --mark:#EBC5B6; --warn:#9B2C2C;
+  --serif:'Fraunces',Georgia,serif; --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --hand:'Caveat','Segoe Print','Bradley Hand',cursive; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.2,.7,.2,1); --t:.55s;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--paper)}
+body{font-family:var(--serif);color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center}
+
+/* ===== scenes ===== */
+.scene{position:absolute;inset:0 0 100px 0;padding:64px 90px;opacity:0;visibility:hidden;transition:opacity .45s var(--ease),visibility 0s .45s}
+.scene.active{opacity:1;visibility:visible;transition:opacity .45s var(--ease)}
+.scene.reset,.scene.reset *{transition:none!important}
+
+/* ===== type ===== */
+h1,.title{font:500 50px/1.15 var(--serif);letter-spacing:-.01em;margin:4px 0 26px}
+.lede{font:400 54px/1.3 var(--serif);max-width:1250px}
+.body{font:400 26px/1.55 var(--serif);max-width:1100px}
+.small{font:400 20px/1.5 var(--serif);color:var(--muted)}
+.label{font:400 15px/1.5 var(--sans);color:var(--muted);letter-spacing:.02em}
+.kicker{display:flex;align-items:center;gap:14px;margin-bottom:10px;font:600 18px/1.4 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+.mono{font-family:var(--mono)}
+.hand{font-family:var(--hand);font-weight:600;color:var(--accent)}
+code{font-family:var(--mono);font-size:.82em;background:color-mix(in srgb,var(--ink) 7%,transparent);padding:.04em .32em;border-radius:4px}
+.code{font:20px/1.65 var(--mono);color:var(--ink);background:color-mix(in srgb,var(--ink) 5.5%,transparent);padding:16px 22px;border-radius:6px;white-space:pre}
+.accent{color:var(--accent)} .muted{color:var(--muted)} .warn{color:var(--warn)}
+.src{position:absolute;left:90px;bottom:14px;font:italic 16px/1.4 var(--serif);color:var(--muted)}
+.abs{position:absolute}
+.row{display:flex;gap:48px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:18px}
+.card{border:1.5px solid var(--ink);padding:22px 26px;background:var(--paper)}
+.card.soft{border-color:var(--faint)}
+.card.hi{border-color:var(--accent);background:var(--accent-soft)}
+svg{overflow:visible}
+/* drawings: Inter 500 labels by default; .serif for names and numbers, .t-label for small captions,
+   .hand for marker notes, .mono for code. The colour classes below also work on .hand. */
+svg text{font-family:var(--sans);font-weight:500} svg text:not([fill]){fill:var(--ink)}
+svg text.serif{font-family:var(--serif);font-weight:400}
+svg text:is(.t-label,.mono){font-weight:400}
+svg text.hand{fill:var(--accent)}
+svg :is(text,tspan).accent{fill:var(--accent)} svg :is(text,tspan).muted{fill:var(--muted)} svg :is(text,tspan).warn{fill:var(--warn)}
+.ink{stroke:var(--ink);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ink.acc{stroke:var(--accent)} .ink.warn{stroke:var(--warn)} .ink.thin{stroke-width:1} .ink.faint{stroke:var(--faint)}
+.fill-acc{fill:var(--accent)} .fill-soft{fill:var(--accent-soft)} .fill-paper{fill:var(--paper)} .fill-ink{fill:var(--ink)}
+
+/* ===== step states =====
+   data-step=n  hidden until local step n, then animates in
+   data-fx=n    always visible; its effect (mark sweep, strike, .glow) fires at n
+   data-dim=n   ghosts to faint at n        data-out=n  disappears at n          */
+[data-step]{transition:opacity var(--t) var(--ease),transform var(--t) var(--ease)}
+[data-step]:not(.on){opacity:0;transform:translateY(10px)}
+svg [data-step]:not(.on){transform:none}
+.pop{transform-box:fill-box;transform-origin:center}
+.pop[data-step]:not(.on){transform:scale(.6)}
+.dimmed{opacity:.18!important}
+.gone{opacity:0!important;pointer-events:none}
+[data-dim],[data-out]{transition:opacity var(--t) var(--ease),transform var(--t) var(--ease)}
+
+/* draw-on strokes: any shape inside .draw traces itself; fills fade in after */
+.draw[data-step]:not(.on){opacity:1;transform:none}
+.draw-shape{stroke-dasharray:var(--len);stroke-dashoffset:0;
+  transition:stroke-dashoffset .9s var(--ease) min(calc(var(--i,0)*.12s),1.4s),fill-opacity .4s ease min(calc(var(--i,0)*.12s + .5s),1.9s)}
+.draw:not(.on) .draw-shape,.draw-shape.draw:not(.on){stroke-dashoffset:var(--len);fill-opacity:0}
+.draw text,.draw-fade{transition:opacity .4s ease .45s}
+.draw:not(.on) :is(text,.draw-fade){opacity:0}
+.draw-fade.draw[data-step]:not(.on){opacity:0}
+
+/* marker highlight + strike sweep in */
+mark{color:inherit;background:linear-gradient(var(--mark),var(--mark)) no-repeat 0 0/100% 100%;padding:0 .12em;margin:0 -.04em;transition:background-size .6s var(--ease) .15s}
+s{text-decoration:none;position:relative;white-space:nowrap}
+s::after{content:'';position:absolute;left:-.05em;right:-.05em;top:56%;height:2px;background:var(--warn);transform-origin:left;transition:transform .5s var(--ease) .1s}
+mark[data-fx]:not(.fx-on),[data-step]:not(.on) mark,mark[data-step]:not(.on){background-size:0 100%}
+s[data-fx]:not(.fx-on)::after,[data-step]:not(.on) s::after{transform:scaleX(0)}
+.glow:not([data-step]):not(.draw-shape){transition:color .4s,stroke .4s,fill .4s,border-color .4s}
+[data-step].glow{transition:opacity var(--t) var(--ease),transform var(--t) var(--ease),color .4s,fill .4s,stroke .4s,border-color .4s}
+.glow.fx-on{color:var(--accent);border-color:var(--accent)}
+svg .glow.fx-on:not(text){stroke:var(--accent)} svg text.glow.fx-on{fill:var(--accent)}
+
+/* ambient motion */
+.spin{animation:spin 7s linear infinite;transform-box:fill-box;transform-origin:center}
+.float{animation:float 3.2s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes float{50%{transform:translateY(-6px)}}
+.sketch{filter:url(#sketch)}
+
+/* ===== timeline ===== */
+#timeline{position:absolute;left:90px;right:90px;bottom:26px;height:56px;cursor:pointer;touch-action:none}
+#timeline .rail,#timeline .fill{position:absolute;left:0;top:40px;height:2px;background:var(--faint)}
+#timeline .rail{right:0}
+#timeline .fill{background:var(--accent);transition:width var(--t) var(--ease)}
+.dot{position:absolute;top:36px;width:10px;height:10px;margin-left:-5px;border-radius:50%;border:1.5px solid var(--faint);background:var(--paper);transition:.3s}
+.dot.past{background:var(--accent);border-color:var(--accent)}
+.dot b{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font:400 13px var(--sans);color:var(--muted)}
+.dot i{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);white-space:nowrap;font:italic 15px var(--serif);color:var(--ink);background:var(--paper);padding:2px 8px;opacity:0;transition:opacity .2s;pointer-events:none}
+.dot:hover i{opacity:1}
+#mascot{position:absolute;top:9px;width:32px;margin-left:-16px;color:var(--ink);transition:left var(--t) var(--ease);pointer-events:none}
+#mascot svg{display:block;width:32px;height:32px;transform-origin:50% 100%}
+#mascot.back svg{transform:scaleX(-1)}
+#mascot.walk svg{animation:waddle .2s ease-in-out infinite alternate}
+#mascot .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+@keyframes waddle{from{rotate:-8deg}to{rotate:8deg;translate:0 -1.5px}}
+@keyframes blink{0%,95%,100%{scale:1 1}97.5%{scale:1 .1}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="sketch"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
+  <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" style="stroke:var(--ink)" stroke-width="1.2"/></pattern>
+</svg>
+
+<div id="stage">
+<!-- ===================== SCENES START ===================== -->
+
+<!-- ═════ 0 · INTRO ═════ -->
+<section class="scene" data-chapter="Intro">
+  <span class="kicker">Agent Skills Live · Session 6 · Lucas Soares &amp; Louis-François Bouchard</span>
+  <p class="lede" style="font-size:110px;line-height:1.02;margin-top:80px">Learning with<br><mark data-fx="1">agent skills</mark></p>
+  <p class="body" data-step="1" style="margin-top:44px;max-width:640px">How I use AI agents and skills to learn new things: what I use, what sits idle, and where it is going.</p>
+  <svg class="abs sketch" style="left:930px;top:120px" width="580" height="560" viewBox="0 0 580 560">
+    <g class="draw" data-step="2">
+      <rect class="ink fill-paper" x="120" y="250" width="320" height="200" transform="rotate(-6 280 350)"/>
+      <rect class="ink fill-paper" x="110" y="240" width="320" height="200" transform="rotate(4 270 340)"/>
+      <rect class="ink acc fill-paper" x="100" y="230" width="320" height="200"/>
+      <path class="ink thin" d="M130 380 H390 M130 405 H330"/>
+    </g>
+    <text x="260" y="330" text-anchor="middle" class="serif" font-size="56" data-step="2">?</text>
+    <g data-step="3" transform="translate(440 300) scale(1.3)"><g class="draw spin" data-step="3" style="animation-duration:9s"><path class="ink acc" style="stroke-width:2.5" d="M80 50 A30 30 0 1 1 65 24 M58 14 L67 24 L55 30"/></g></g>
+    <g class="draw" data-step="3">
+      <rect class="ink fill-paper" x="300" y="30" width="250" height="140" rx="6"/>
+      <path class="ink" d="M300 62 H550"/>
+      <circle class="ink" cx="318" cy="46" r="5"/><circle class="ink" cx="336" cy="46" r="5"/><circle class="ink" cx="354" cy="46" r="5"/>
+    </g>
+    <text x="320" y="105" class="mono" font-size="22" data-step="3">&gt; /anki</text>
+    <text x="320" y="140" class="mono muted" font-size="18" data-step="3">12 cards added</text>
+    <text x="20" y="150" class="hand" font-size="34" data-step="4">learn, test, keep</text>
+  </svg>
+</section>
+
+<section class="scene">
+  <span class="kicker">Before we begin</span>
+  <h1>Agent Skills Live, and what a skill is</h1>
+  <div class="row" style="gap:60px;margin-top:20px">
+    <div class="col" style="width:560px;gap:26px">
+      <p class="body" data-step="1" style="font-size:28px">Two hosts. Every week one of us brings <mark data-fx="2">a real problem</mark> and the skill that solves it.</p>
+      <p class="body accent" data-step="3" style="font-size:26px">How do skills fit into a real workflow?</p>
+    </div>
+    <div class="col" style="width:790px;gap:22px">
+      <p class="body" data-step="4" style="font-size:28px">A skill is a folder the agent <mark data-fx="5">loads only when a task needs it</mark>.</p>
+      <div class="code" data-step="4" style="font-size:21px;line-height:1.6;white-space:normal">
+        <div style="white-space:pre">anki/</div>
+        <div style="white-space:pre">├── <span class="accent">SKILL.md</span></div>
+        <div style="white-space:pre" data-step="6">├── references/</div>
+        <div style="white-space:pre" data-step="6">├── scripts/</div>
+        <div style="white-space:pre" data-step="6">└── assets/</div>
+      </div>
+      <div class="code" data-step="7" style="font-size:19px;line-height:1.6;white-space:normal">
+        <div style="white-space:pre">---</div>
+        <div style="white-space:pre">name: <mark data-fx="8">anki</mark></div>
+        <div style="white-space:pre">description: <mark data-fx="8">Turn any source into Anki cards…</mark></div>
+        <div style="white-space:pre">---</div>
+      </div>
+    </div>
+  </div>
+  <p class="src">recap from sessions 1 and 3 · source: Anthropic · Agent Skills overview (Claude docs)</p>
+</section>
+
+<section class="scene">
+  <span class="kicker">Where I learn</span>
+  <p class="lede">
+    <span data-dim="3">I learn with AI every day.</span><br>
+    <span data-step="1" data-dim="3">But not in one place.</span>
+  </p>
+  <p class="lede" data-step="2" style="margin-top:60px">I use <mark data-fx="3">six surfaces</mark>,<br>and each one is good at a different thing.</p>
+</section>
+
+<section class="scene">
+  <h1>Six surfaces for learning with AI</h1>
+  <svg width="1420" height="520" viewBox="0 0 1420 520">
+    <!-- 1 browser chat -->
+    <g class="draw" data-step="1">
+      <rect class="ink" x="20" y="20" width="190" height="130" rx="6"/><path class="ink" d="M20 46 H210"/>
+      <path class="ink thin" d="M40 70 H140 M70 96 H190 M40 122 H120"/>
+    </g>
+    <g data-step="1" font-size="19">
+      <text x="20" y="200" class="serif" font-size="26">Chat</text>
+      <text x="20" y="228" class="t-label muted" font-size="16">claude.ai · ChatGPT</text>
+      <text x="20" y="270">back and forth,</text><text x="20" y="294">with inline artifacts</text>
+    </g>
+    <!-- 2 desktop app -->
+    <g class="draw" data-step="2">
+      <rect class="ink" x="260" y="20" width="190" height="120" rx="6"/><path class="ink" d="M330 140 L320 160 H390 L380 140"/>
+      <rect class="ink thin" x="275" y="36" width="70" height="90"/><path class="ink thin" d="M355 50 H435 M355 70 H425 M355 90 H435"/>
+    </g>
+    <g data-step="2" font-size="19">
+      <text x="260" y="200" class="serif" font-size="26">Desktop app</text>
+      <text x="260" y="228" class="t-label muted" font-size="16">Claude · ChatGPT</text>
+      <text x="260" y="270">the chat beside</text><text x="260" y="294">the thing I study</text>
+    </g>
+    <!-- 3 voice -->
+    <g class="draw" data-step="3">
+      <rect class="ink" x="540" y="10" width="86" height="150" rx="14"/>
+      <path class="ink acc" d="M556 85 V95 M568 72 V108 M580 60 V120 M592 75 V105 M604 82 V98"/>
+    </g>
+    <g data-step="3" font-size="19">
+      <text x="500" y="200" class="serif" font-size="26">Voice mode</text>
+      <text x="500" y="228" class="t-label muted" font-size="16">ChatGPT on my phone</text>
+      <text x="500" y="270">speaking practice</text><text x="500" y="294">for languages</text>
+    </g>
+    <!-- 4 computer use -->
+    <g class="draw" data-step="4">
+      <rect class="ink" x="740" y="20" width="190" height="130" rx="6"/>
+      <path class="ink acc fill-paper" d="M820 60 L820 120 L836 106 L848 132 L858 127 L846 101 L866 101 Z"/>
+    </g>
+    <g data-step="4" font-size="19">
+      <text x="740" y="200" class="serif" font-size="26">Computer use</text>
+      <text x="740" y="228" class="t-label muted" font-size="16">Claude · ChatGPT agents</text>
+      <text x="740" y="270">an agent that drives</text><text x="740" y="294">new software</text>
+    </g>
+    <!-- 5 claude code -->
+    <g class="draw" data-step="5">
+      <rect class="ink acc" x="990" y="20" width="200" height="130" rx="6"/>
+    </g>
+    <g data-step="5" font-size="19">
+      <text x="1006" y="70" class="mono accent" font-size="20">&gt; /anki</text>
+      <text x="1006" y="100" class="mono muted" font-size="16">&gt; /quiz-me</text>
+      <text x="1006" y="126" class="mono muted" font-size="16">&gt; /wiki-ingest</text>
+      <text x="990" y="200" class="serif accent" font-size="26">Claude Code</text>
+      <text x="990" y="228" class="t-label muted" font-size="16">agent + skills</text>
+      <text x="990" y="270">my methods run</text><text x="990" y="294">as skills</text>
+    </g>
+    <!-- 6 vault -->
+    <g class="draw" data-step="6">
+      <path class="ink" d="M1250 30 H1380 V150 H1250 Z M1272 30 V150"/>
+      <path class="ink thin" d="M1290 60 H1360 M1290 85 H1360 M1290 110 H1340"/>
+    </g>
+    <g data-step="6" font-size="19">
+      <text x="1250" y="200" class="serif" font-size="26">My vault</text>
+      <text x="1250" y="228" class="t-label muted" font-size="16">Obsidian</text>
+      <text x="1250" y="270">where every</text><text x="1250" y="294">surface saves to</text>
+    </g>
+    <path class="ink acc thin draw" data-step="7" d="M990 340 H1190"/>
+    <text x="990" y="390" class="hand" font-size="34" data-step="7">most of this talk lives here</text>
+  </svg>
+  <p class="src">~2,000 Claude Code sessions since July 2026 · 46 saved claude.ai and ChatGPT chats</p>
+</section>
+
+<section class="scene">
+  <span class="kicker">Three words for the rest of the talk</span>
+  <div class="col" style="gap:40px;margin-top:40px">
+    <p class="lede" data-step="1">A <mark data-fx="1">surface</mark> is <i>where</i> I learn.</p>
+    <p class="lede" data-step="2">A <mark data-fx="2">technique</mark> is <i>how</i> I learn.</p>
+    <p class="lede" data-step="3">A <mark data-fx="3">skill</mark> is a technique I can run again.</p>
+  </div>
+  <p class="body" data-step="4" style="font-size:26px;margin-top:50px">The techniques work on every surface. The skills make them repeatable.</p>
+</section>
+
+<section class="scene">
+  <span class="kicker">What you will take away</span>
+  <h1>In this session</h1>
+  <ol class="col" style="list-style:none;gap:24px;padding:0;margin-top:14px">
+    <li data-step="1" class="row" style="gap:22px"><span class="label accent">1</span><div><b style="font-weight:500;font-size:26px">The skills I actually run, with real numbers</b><div class="small" style="font-size:18px">Counted from my Claude Code sessions, my vault and my Anki collection.</div></div></li>
+    <li data-step="2" class="row" style="gap:22px"><span class="label accent">2</span><div><b style="font-weight:500;font-size:26px">Four techniques: keep, capture, explain, test</b><div class="small" style="font-size:18px">With the skill behind each one, so you can copy the pattern.</div></div></li>
+    <li data-step="3" class="row" style="gap:22px"><span class="label accent">3</span><div><b style="font-weight:500;font-size:26px">41 moves for learning in an agent conversation</b><div class="small" style="font-size:18px">In 5 groups, taken from ~1,300 of my sessions.</div></div></li>
+    <li data-step="4" class="row" style="gap:22px"><span class="label accent">4</span><div><b style="font-weight:500;font-size:26px">What I built and never used</b><div class="small" style="font-size:18px">The honest part, so you skip my mistakes.</div></div></li>
+    <li data-step="5" class="row" style="gap:22px"><span class="label accent">5</span><div><b style="font-weight:500;font-size:26px">Where this is going: agents that build learning loops</b><div class="small" style="font-size:18px">With a live demo.</div></div></li>
+  </ol>
+</section>
+
+<!-- ═════ 1 · ANKI ═════ -->
+<section class="scene" data-chapter="Anki">
+  <span class="kicker">Technique 1 · keep what I learn</span>
+  <h1>My oldest habit: Anki</h1>
+  <svg width="1400" height="470" viewBox="0 0 1400 470">
+    <g class="draw">
+      <rect class="ink fill-paper" x="0" y="20" width="340" height="200"/>
+      <text x="170" y="112" text-anchor="middle" class="serif" font-size="28">What does ISO</text>
+      <text x="170" y="148" text-anchor="middle" class="serif" font-size="28">amplify?</text>
+    </g>
+    <text x="0" y="252" class="t-label muted" font-size="16">front</text>
+    <g class="draw" data-step="1">
+      <rect class="ink acc fill-paper" x="380" y="20" width="340" height="200"/>
+      <text x="550" y="112" text-anchor="middle" font-size="22">The sensor signal,</text>
+      <text x="550" y="142" text-anchor="middle" font-size="22">noise included</text>
+    </g>
+    <text x="380" y="252" class="t-label muted" font-size="16" data-step="1">back</text>
+    <g data-step="2">
+      <path class="ink thin draw" data-step="2" d="M0 400 H780"/>
+      <g class="fill-ink"><circle cx="20" cy="400" r="6"/><circle cx="60" cy="400" r="6"/><circle cx="140" cy="400" r="6"/><circle cx="300" cy="400" r="6"/><circle cx="620" cy="400" r="6"/></g>
+      <text x="0" y="440" class="t-label muted" font-size="16">day 1 · 2 · 4 · 8 · 16 …</text>
+      <text x="0" y="350" font-size="22">A card comes back just before I would forget it.</text>
+    </g>
+    <g data-step="3">
+      <text x="900" y="150" class="serif accent" font-size="110">104,139</text>
+      <text x="900" y="200" font-size="24">reviews since July 2020</text>
+      <text x="900" y="236" class="t-label muted" font-size="18">3,014 cards</text>
+    </g>
+    <text x="900" y="330" class="hand" font-size="34" data-step="4">older than any agent skill</text>
+  </svg>
+  <p class="src">example card from my camera-noise chat · source: my Anki collection</p>
+</section>
+
+<section class="scene">
+  <h1>The <code>/anki</code> skill: any source in, cards out</h1>
+  <svg width="1400" height="470" viewBox="0 0 1400 470">
+    <g data-step="1" font-size="22">
+      <text x="0" y="60">an article</text><text x="0" y="130">a YouTube video</text><text x="0" y="200">a PDF</text><text x="0" y="270">this chat</text>
+    </g>
+    <g class="draw" data-step="2">
+      <path class="ink" d="M230 52 C330 52 360 160 440 160 M230 122 C330 122 360 160 440 160 M230 192 C330 192 360 160 440 160 M230 262 C330 262 360 160 440 160 M428 152 L440 160 L428 168"/>
+      <rect class="ink acc fill-paper" x="460" y="100" width="300" height="120" rx="6"/>
+    </g>
+    <text x="610" y="170" text-anchor="middle" class="mono accent" font-size="30" data-step="2">/anki</text>
+    <text x="610" y="252" text-anchor="middle" class="t-label muted" font-size="17" data-step="2">drafts cards to one quality bar</text>
+    <g class="draw" data-step="3">
+      <path class="ink" d="M770 160 H900 M888 152 L900 160 L888 168"/>
+      <rect class="ink fill-paper" x="930" y="110" width="200" height="110" transform="rotate(5 1030 165)"/>
+      <rect class="ink fill-paper" x="920" y="100" width="200" height="110"/>
+    </g>
+    <text x="1020" y="162" text-anchor="middle" class="serif" font-size="28" data-step="3">Anki</text>
+    <text x="1020" y="250" text-anchor="middle" class="t-label muted" font-size="17" data-step="3">written straight in through AnkiConnect</text>
+    <text x="460" y="370" font-size="24" data-step="4">I read the draft, fix it, then it goes in.</text>
+    <text x="1160" y="80" class="hand" font-size="32" data-step="5">22 sessions</text>
+  </svg>
+  <p class="src">~/.claude/skills/anki · sessions counted Oct – Dec 2026</p>
+</section>
+
+<section class="scene">
+  <span class="kicker">Why Anki comes first</span>
+  <h1>Other skills end in Anki too</h1>
+  <svg width="1400" height="480" viewBox="0 0 1400 480">
+    <g class="draw" data-step="1">
+      <rect class="ink acc fill-paper" x="930" y="110" width="360" height="250"/>
+      <path class="ink thin" d="M970 290 H1250 M970 318 H1180"/>
+    </g>
+    <text x="1110" y="230" text-anchor="middle" class="serif accent" font-size="54" data-step="1">Anki</text>
+    <g font-size="21">
+      <g data-step="2"><rect class="ink fill-paper" x="0" y="20" width="360" height="64"/><text x="20" y="50">quiz app</text><text x="20" y="74" class="t-label muted" font-size="15">questions I got wrong</text></g>
+      <g data-step="3"><rect class="ink fill-paper" x="0" y="140" width="360" height="64"/><text x="20" y="170" class="mono">/quiz-me</text><text x="20" y="194" class="t-label muted" font-size="15">a quiz run inside the chat</text></g>
+      <g data-step="4"><rect class="ink fill-paper" x="0" y="260" width="360" height="64"/><text x="20" y="290" class="mono">/language-session</text><text x="20" y="314" class="t-label muted" font-size="15">new words from a practice session</text></g>
+      <g data-step="5"><rect class="ink fill-paper" x="0" y="380" width="360" height="64"/><text x="20" y="410">saved AI chats</text><text x="20" y="434" class="t-label muted" font-size="15">"make flashcards from this"</text></g>
+    </g>
+    <path class="ink draw" data-step="2" d="M370 52 C620 52 700 235 900 235 M886 226 L900 235 L886 244"/>
+    <path class="ink draw" data-step="3" d="M370 172 C620 172 700 235 900 235"/>
+    <path class="ink draw" data-step="4" d="M370 292 C620 292 700 235 900 235"/>
+    <path class="ink draw" data-step="5" d="M370 412 C620 412 700 235 900 235"/>
+    <text x="1110" y="420" text-anchor="middle" class="hand" font-size="34" data-step="6">what I keep ends up here</text>
+  </svg>
+</section>
+
+<section class="scene">
+  <span class="kicker">24 Sep 2026 · the deck audit</span>
+  <h1 data-dim="1">“my anki cards are not tailored to me”</h1>
+  <svg width="1400" height="420" viewBox="0 0 1400 420" style="margin-top:20px">
+    <g font-size="20">
+      <g data-step="1"><rect class="ink acc fill-soft" x="0" y="150" width="411" height="70"/>
+        <text x="0" y="128" class="serif accent" font-size="40">899</text><text x="0" y="252">kept</text></g>
+      <g data-step="2"><rect class="ink fill-paper" x="411" y="150" width="160" height="70"/>
+        <text x="421" y="128" class="serif" font-size="40">349</text><text x="421" y="252">rewritten</text></g>
+      <g data-step="3"><rect class="ink fill-paper" x="571" y="150" width="445" height="70"/>
+        <text x="581" y="128" class="serif" font-size="40">973</text><text x="581" y="252">suspended</text></g>
+      <g data-step="4"><rect class="ink faint" x="1016" y="150" width="284" height="70" style="fill:url(#hatch)"/>
+        <text x="1026" y="128" class="serif" font-size="40">620</text><text x="1026" y="252">deleted</text></g>
+    </g>
+    <text x="0" y="40" class="t-label muted" font-size="18">2,841 cards</text>
+    <text x="0" y="340" class="hand" font-size="34" data-step="5">retention was 93%</text>
+  </svg>
+  <p class="body" data-step="6" style="font-size:30px;margin-top:-20px">Good memory of the wrong cards is still <mark>waste</mark>.</p>
+</section>
+
+<section class="scene">
+  <span class="kicker">The honest part</span>
+  <h1>Days with Anki reviews, per month</h1>
+  <svg class="sketch" width="1400" height="500" viewBox="0 0 1400 500">
+    <g class="draw"><path class="ink thin" d="M70 30 V420 H1300"/></g>
+    <g class="t-label muted" font-size="16" text-anchor="middle">
+      <text x="100" y="452">Nov</text><text x="195" y="452">Dec</text><text x="290" y="452">Jan</text><text x="385" y="452">Feb</text><text x="480" y="452">Mar</text><text x="575" y="452">Apr</text><text x="670" y="452">May</text><text x="765" y="452">Jun</text><text x="860" y="452">Jul</text><text x="955" y="452">Aug</text><text x="1050" y="452">Sep</text><text x="1145" y="452">Oct</text><text x="1240" y="452">Nov</text>
+      <text x="147" y="478">2025</text><text x="765" y="478">2026</text>
+    </g>
+    <text x="58" y="83" class="t-label muted" font-size="15" text-anchor="end">31</text>
+    <text x="58" y="248" class="t-label muted" font-size="15" text-anchor="end">16</text>
+    <path class="ink draw" data-step="1" d="M100 123 L195 79 L290 156 L385 211 L480 112 L575 200 L670 189 L765 244 L860 211 L955 200 L1050 244 L1145 156 L1240 189"/>
+    <g data-step="2" class="pop"><circle cx="195" cy="79" r="9" class="fill-paper ink"/><text x="215" y="60" font-size="20">31 days · 1,510 reviews</text></g>
+    <g data-step="3" class="pop"><circle cx="1240" cy="189" r="10" class="fill-acc"/><text x="1240" y="290" font-size="20" text-anchor="end" class="accent">21 days · 702 reviews</text></g>
+    <text x="900" y="370" class="hand" font-size="36" data-step="4">the habit is slipping</text>
+  </svg>
+  <p class="src">source: Anki review log, Nov 2025 – Nov 2026</p>
+</section>
+
+<!-- ═════ 2 · CAPTURE ═════ -->
+<section class="scene" data-chapter="Capture">
+  <span class="kicker">Capture</span>
+  <h1>The skills I actually run</h1>
+  <svg class="sketch" width="1400" height="470" viewBox="0 0 1400 470">
+    <g font-size="21">
+      <text x="0" y="52" class="mono" data-step="2">/wiki-ingest</text>
+      <rect class="ink acc draw" data-step="2" x="300" y="22" width="900" height="44" style="fill:url(#hatch)"/>
+      <text x="1215" y="56" class="serif accent" font-size="30" data-step="2">143</text>
+      <text x="0" y="142" class="mono">/insta-insights</text><rect class="ink draw" data-step="1" x="300" y="112" width="120" height="44" style="fill:url(#hatch)"/><text x="435" y="146" class="serif" font-size="30" data-step="1">19</text>
+      <text x="0" y="232" class="mono">/yt-summarize-…</text><rect class="ink draw" data-step="1" x="300" y="202" width="113" height="44" style="fill:url(#hatch)"/><text x="428" y="236" class="serif" font-size="30" data-step="1">18</text>
+      <text x="0" y="322" class="mono">/research-report</text><rect class="ink draw" data-step="1" x="300" y="292" width="94" height="44" style="fill:url(#hatch)"/><text x="409" y="326" class="serif" font-size="30" data-step="1">15</text>
+      <text x="0" y="412" class="mono">/video-guide</text><rect class="ink draw" data-step="1" x="300" y="382" width="76" height="44" style="fill:url(#hatch)"/><text x="391" y="416" class="serif" font-size="30" data-step="1">12</text>
+    </g>
+    <text x="900" y="140" class="hand" font-size="36" data-step="3">7× the next one</text>
+  </svg>
+  <p class="src">Claude Code sessions that ran each skill, Jul – Dec 2026</p>
+</section>
+
+<section class="scene">
+  <h1>I put far more in than I ask out</h1>
+  <svg class="sketch" width="1400" height="480" viewBox="0 0 1400 480">
+    <g data-step="1">
+      <text x="0" y="150" class="serif" font-size="110">196</text>
+      <text x="0" y="200" font-size="24">sources in · 1,145 wiki pages</text>
+      <text x="0" y="236" class="t-label muted" font-size="18">articles · videos · reels · papers</text>
+    </g>
+    <g class="draw" data-step="2">
+      <rect class="ink fill-paper" x="540" y="60" width="300" height="200"/>
+      <path class="ink thin" d="M580 110 H800 M580 145 H800 M580 180 H740 M580 215 H770"/>
+    </g>
+    <text x="690" y="300" text-anchor="middle" class="serif" font-size="28" data-step="2">the wiki</text>
+    <path class="ink draw" data-step="2" d="M360 130 H520 M508 122 L520 130 L508 138" style="stroke-width:6"/>
+    <path class="ink acc thin draw" data-step="3" d="M860 160 H1020 M1008 152 L1020 160 L1008 168"/>
+    <g data-step="3">
+      <text x="1050" y="150" class="serif accent" font-size="110">7</text>
+      <text x="1050" y="200" font-size="24">answers filed back</text>
+      <text x="1050" y="236" class="t-label muted" font-size="18">the last one on 17 Nov</text>
+    </g>
+    <text x="540" y="400" class="hand" font-size="36" data-step="4">ask the wiki more</text>
+  </svg>
+  <p class="src">source: wiki/log.md · 191 entries, Jul – Dec 2026</p>
+</section>
+
+<!-- ═════ 3 · EXPLAIN & SKETCH ═════ -->
+<section class="scene" data-chapter="Explain">
+  <span class="kicker">Explain and sketch</span>
+  <h1>Chat back and forth, then save the chat</h1>
+  <div class="row" style="gap:90px;margin-top:10px;align-items:center">
+    <svg class="sketch" width="520" height="420" viewBox="0 0 520 420">
+      <g class="draw" data-step="1"><path class="ink" d="M200 20 H500 V100 H260 L230 125 V100 H200 Z"/></g>
+      <text x="350" y="68" text-anchor="middle" font-size="20" data-step="1">why does low light add noise?</text>
+      <g class="draw" data-step="2">
+        <path class="ink acc" d="M20 160 H380 V380 H80 L50 405 V380 H20 Z"/>
+        <path class="ink thin" d="M60 340 V200 M60 340 H340"/>
+        <path class="ink acc" d="M70 330 C140 320 200 260 330 215"/>
+      </g>
+      <text x="200" y="195" text-anchor="middle" class="hand" font-size="28" data-step="2">inline artifact</text>
+    </svg>
+    <div class="col" style="gap:34px">
+      <div data-step="3"><span class="serif" style="font:500 72px/1 var(--serif)">46</span><br><span class="body" style="font-size:24px">claude.ai and ChatGPT chats saved to my vault</span></div>
+      <div data-step="4"><span class="body" style="font-size:24px">One chat on camera noise →</span><br><span class="body accent" style="font-size:24px">12 learning moves</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="scene">
+  <span class="kicker">27 Jul 2026</span>
+  <h1>A good explanation becomes a skill</h1>
+  <pre class="code" data-step="1" style="font-size:22px;margin-top:20px;max-width:1100px;white-space:pre-wrap">this explanation was awesome write me a slash command
+that i can use form now on to replicate this exact tone</pre>
+  <div class="row" data-step="2" style="gap:26px;align-items:center;margin-top:40px">
+    <svg width="90" height="40" viewBox="0 0 90 40"><path class="ink acc draw" data-step="2" d="M5 20 H80 M68 12 L80 20 L68 28"/></svg>
+    <span style="font:500 54px/1 var(--mono)" class="accent">/explain-simply</span>
+  </div>
+  <p class="body" data-step="3" style="font-size:28px;margin-top:40px">Every explanation since arrives in a shape I <mark>already read well</mark>.</p>
+</section>
+
+<section class="scene">
+  <h1>I sketch on a Wacom. The agent cleans it up.</h1>
+  <svg width="1400" height="440" viewBox="0 0 1400 440">
+    <g class="sketch">
+      <g class="draw" data-step="0">
+        <path class="ink" d="M30 90 C60 70 170 80 200 95 C215 130 205 160 190 175 C130 185 60 182 35 170 C22 140 25 110 30 90 Z"/>
+        <path class="ink" d="M60 300 C100 285 190 290 215 310 C220 340 214 370 200 380 C140 392 80 388 55 372 C45 345 50 320 60 300 Z"/>
+        <path class="ink" d="M120 180 C130 220 112 260 128 296 M118 286 L128 298 L138 284"/>
+      </g>
+      <text x="120" y="430" text-anchor="middle" class="serif" font-size="26">Wacom sketch</text>
+    </g>
+    <path class="ink draw" data-step="1" d="M300 230 H560 M548 222 L560 230 L548 238"/>
+    <text x="430" y="210" text-anchor="middle" font-size="20" class="mono" data-step="1">Excalidraw MCP</text>
+    <g class="draw" data-step="2">
+      <rect class="ink acc" x="640" y="70" width="220" height="100"/>
+      <rect class="ink acc" x="640" y="290" width="220" height="100"/>
+      <rect class="ink" x="960" y="180" width="220" height="100"/>
+      <path class="ink" d="M750 170 V290 M742 278 L750 290 L758 278 M860 120 C930 120 920 200 960 220 M860 340 C930 340 920 260 960 240"/>
+    </g>
+    <text x="900" y="430" text-anchor="middle" class="serif" font-size="26" data-step="2">clean diagram</text>
+    <text x="1260" y="70" text-anchor="end" class="hand" font-size="32" data-step="3">11 sessions</text>
+  </svg>
+  <p class="body" data-step="4" style="font-size:24px;margin-top:6px">“the canvas isn't an output — it's a shared artifact you and the agent both edit”</p>
+  <p class="src">also: Sketch Replay, a Chrome extension that replays my strokes for course videos</p>
+</section>
+
+<!-- ═════ 4 · TEST ═════ -->
+<section class="scene" data-chapter="Test">
+  <span class="kicker">Test</span>
+  <h1>Three moments for a quiz</h1>
+  <svg width="1400" height="140" viewBox="0 0 1400 140">
+    <line class="ink thin" x1="120" y1="60" x2="1180" y2="60"/>
+    <g text-anchor="middle" font-size="20">
+      <circle class="ink fill-paper" cx="200" cy="60" r="26" data-step="1"/><text x="200" y="67" data-step="1">1</text><text x="200" y="125" data-step="1">before I study</text>
+      <circle class="ink acc fill-soft" cx="650" cy="60" r="26" data-step="2"/><text x="650" y="67" class="accent" data-step="2">2</text><text x="650" y="125" data-step="2">after I study</text>
+      <circle class="ink fill-paper" cx="1100" cy="60" r="26" data-step="3"/><text x="1100" y="67" data-step="3">3</text><text x="1100" y="125" data-step="3">before I teach</text>
+    </g>
+  </svg>
+  <div class="row" style="gap:40px;margin-top:30px">
+    <div class="card" data-step="1" style="width:400px"><span class="label">pretest</span><p class="body" style="font-size:22px;margin:10px 0 0">“create an assessment quiz first”</p><p class="small" style="font-size:17px">The gaps tell me what to study.</p></div>
+    <div class="card" data-step="2" style="width:400px"><span class="label">quiz app · /quiz-me</span><p class="body" style="font-size:22px;margin:10px 0 0">A missed question goes to <span class="accent">Anki</span>.</p><p class="small" style="font-size:17px">18 commits to my own quiz app.</p></div>
+    <div class="card" data-step="3" style="width:400px"><span class="label">the teacher's seat</span><p class="body" style="font-size:22px;margin:10px 0 0">“stuff … students could ask during a class”</p><p class="small" style="font-size:17px">I rehearse their questions first.</p></div>
+  </div>
+</section>
+
+<!-- ═════ 5 · MOVES ═════ -->
+<section class="scene" data-chapter="Moves">
+  <span class="kicker">From ~1,300 Claude Code sessions</span>
+  <h1>41 moves in 5 groups</h1>
+  <ol class="col" style="list-style:none;gap:22px;padding:0;margin-top:10px">
+    <li data-step="1" class="row" style="gap:22px"><span class="label accent">1</span><div><b style="font-weight:500;font-size:24px">Learn from the work that just happened</b><div class="small" style="font-size:18px">After a bug: teach me what the problems were.</div></div></li>
+    <li data-step="2" class="row" style="gap:22px"><span class="label accent">2</span><div><b style="font-weight:500;font-size:24px">Push back with what you know and what you saw</b><div class="small" style="font-size:18px">A contradiction points at the exact gap.</div></div></li>
+    <li data-step="3" class="row" style="gap:22px"><span class="label accent">3</span><div><b style="font-weight:500;font-size:24px">Ask for a demonstration</b><div class="small" style="font-size:18px">Watch the rule fail on screen.</div></div></li>
+    <li data-step="4" class="row" style="gap:22px"><span class="label accent">4</span><div><b style="font-weight:500;font-size:24px">Take the answer away</b><div class="small" style="font-size:18px">Scaffolds, pretests and a delayed test.</div></div></li>
+    <li data-step="5" class="row" style="gap:22px"><span class="label accent">5</span><div><b style="font-weight:500;font-size:24px">Maintain the learning system itself</b><div class="small" style="font-size:18px">Audit the cards. Save good formats as skills.</div></div></li>
+  </ol>
+  <p class="src">screened ~1,300 sessions, read 80 closely, kept 49</p>
+</section>
+
+<!-- ═════ 6 · BUILT, NOT USED ═════ -->
+<section class="scene" data-chapter="Idle">
+  <span class="kicker">The other honest part</span>
+  <h1>Built, not used</h1>
+  <svg width="1400" height="400" viewBox="0 0 1400 400">
+    <g font-size="22">
+      <text x="560" y="30" class="t-label muted" font-size="16" style="letter-spacing:.1em">BUILD</text>
+      <text x="960" y="30" class="t-label muted" font-size="16" style="letter-spacing:.1em" data-step="2">HABIT</text>
+      <g data-step="1">
+        <text x="0" y="90">video-quiz</text><text x="560" y="90" class="muted">8 commits</text>
+        <text x="0" y="150">HoverQuiz</text><text x="560" y="150" class="muted">built 12 Oct</text>
+        <text x="0" y="210">video-chat</text><text x="560" y="210" class="muted">5 commits</text>
+        <text x="0" y="270">Prime Loop</text><text x="560" y="270" class="muted">172 cards</text>
+        <text x="0" y="330">lesson system</text><text x="560" y="330" class="muted">7 lessons</text>
+      </g>
+      <g data-step="2" class="accent">
+        <text x="960" y="90">0 study sessions</text>
+        <text x="960" y="150">0 study sessions</text>
+        <text x="960" y="210">last commit Apr</text>
+        <text x="960" y="270">stopped 16 Aug</text>
+        <text x="960" y="330">one week, 0 cards</text>
+      </g>
+    </g>
+  </svg>
+  <p class="lede" data-step="3" style="font-size:44px">A build is one session. A habit is <mark>a hundred</mark>.</p>
+</section>
+
+<!-- ═════ 7 · PRACTICE ═════ -->
+<section class="scene" data-chapter="Practice">
+  <span class="kicker">Practice · ChatGPT voice mode</span>
+  <h1>Speak. Recap. Drill.</h1>
+  <svg class="sketch" width="1400" height="440" viewBox="0 0 1400 440">
+    <g class="draw" data-step="1"><rect class="ink" x="0" y="80" width="300" height="120"/></g>
+    <text x="150" y="132" text-anchor="middle" class="serif" font-size="32" data-step="1">Speak</text>
+    <text x="150" y="168" text-anchor="middle" class="t-label muted" font-size="17" data-step="1">“language parent” prompt</text>
+    <path class="ink draw" data-step="2" d="M310 140 H470 M458 132 L470 140 L458 148"/>
+    <g class="draw" data-step="2"><rect class="ink" x="480" y="80" width="300" height="120"/></g>
+    <text x="630" y="132" text-anchor="middle" class="serif" font-size="32" data-step="2">Recap</text>
+    <text x="630" y="168" text-anchor="middle" class="t-label muted" font-size="17" data-step="2">/language-session · tracker</text>
+    <path class="ink draw" data-step="3" d="M790 140 H950 M938 132 L950 140 L938 148"/>
+    <g class="draw" data-step="3"><rect class="ink acc" x="960" y="80" width="300" height="120"/></g>
+    <text x="1110" y="132" text-anchor="middle" class="serif accent" font-size="32" data-step="3">Drill</text>
+    <text x="1110" y="168" text-anchor="middle" class="t-label muted" font-size="17" data-step="3">Anki cards</text>
+    <path class="ink acc draw" data-step="4" d="M380 230 L420 330 M380 330 L420 230" style="stroke-width:4"/>
+    <text x="440" y="300" class="hand" font-size="34" data-step="4">most sessions stop here</text>
+    <text x="0" y="410" font-size="20" class="muted" data-step="5">logged so far: Spanish, 27 words · French, 17 words</text>
+  </svg>
+</section>
+
+<section class="scene">
+  <h1>Two more ways to practice</h1>
+  <div class="row" style="gap:60px;margin-top:20px">
+    <div class="card" data-step="1" style="width:600px">
+      <span class="label">music</span>
+      <p class="body" style="font-size:26px;margin:12px 0 6px">Chord visualizers made as chat artifacts</p>
+      <p class="small" style="font-size:19px">Ukulele and piano. Piano practice apps built in Claude Code.</p>
+    </div>
+    <div class="card" data-step="2" style="width:600px">
+      <span class="label">computer use</span>
+      <p class="body" style="font-size:26px;margin:12px 0 6px">An agent that shows me new software</p>
+      <p class="small" style="font-size:19px">15 sessions used computer use. Almost all did a task for me.</p>
+    </div>
+  </div>
+  <p class="hand" data-step="3" style="font-size:34px;margin-top:40px">ask it to show me how, not to do it</p>
+</section>
+
+<!-- ═════ 8 · FUTURE ═════ -->
+<section class="scene" data-chapter="Loops">
+  <span class="kicker">Where this is going</span>
+  <p class="body" style="font-size:36px;line-height:1.35;max-width:1300px">
+    <span data-dim="4">An ideal learning environment is</span>
+    <span data-step="1" data-dim="4"><mark data-fx="1">quick action-feedback loops</mark></span>
+    <span data-step="2" data-dim="4">with in-context assessments that run in the background.</span>
+    <span data-step="3"><br><br>Gen AI is the <mark data-fx="4">bridge</mark> between what I want to see or do and the target object.</span>
+  </p>
+  <p class="src">my note: Generative AI to help with mapping learners intentions with rich meaningful behaviour</p>
+</section>
+
+<section class="scene">
+  <h1>An agent can build the loop</h1>
+  <svg class="sketch" width="1400" height="520" viewBox="0 0 1400 520">
+    <circle class="ink faint draw" data-step="5" cx="700" cy="260" r="200"/>
+    <g data-step="1" class="pop"><circle class="ink fill-paper" cx="700" cy="60" r="52"/><text x="700" y="67" text-anchor="middle" class="serif" font-size="24">Attempt</text></g>
+    <g data-step="2" class="pop"><circle class="ink fill-paper" cx="900" cy="260" r="52"/><text x="900" y="267" text-anchor="middle" class="serif" font-size="24">Error</text></g>
+    <g data-step="3" class="pop"><circle class="ink acc fill-soft" cx="700" cy="460" r="52"/><text x="700" y="467" text-anchor="middle" class="serif accent" font-size="22">Feedback</text></g>
+    <g data-step="4" class="pop"><circle class="ink fill-paper" cx="500" cy="260" r="52"/><text x="500" y="267" text-anchor="middle" class="serif" font-size="24">Harder</text></g>
+    <text x="700" y="252" text-anchor="middle" font-size="20" data-step="5">the agent builds</text>
+    <text x="700" y="280" text-anchor="middle" font-size="20" data-step="5">the environment</text>
+    <text x="1000" y="120" class="hand" font-size="34" data-step="6">one session, not weeks</text>
+  </svg>
+</section>
+
+<section class="scene">
+  <span class="kicker">My note · 3 requirements for developing expertise</span>
+  <h1>What a loop needs</h1>
+  <ol class="col" style="list-style:none;gap:30px;padding:0;margin-top:20px">
+    <li data-step="1" class="row" style="gap:22px"><span class="label accent">1</span><span class="body" style="font-size:30px">Repetitions with concrete, timely feedback</span></li>
+    <li data-step="2" class="row" style="gap:22px;align-items:baseline"><span class="label accent">2</span><span class="body" style="font-size:30px">A <span class="glow" data-fx="3">valid environment</span>, with predictable regularities</span><span class="hand" data-step="3" style="font-size:30px">my job does not provide that!</span></li>
+    <li data-step="4" class="row" style="gap:22px"><span class="label accent">3</span><span class="body" style="font-size:30px">Constant challenges at the edge of my ability</span></li>
+  </ol>
+  <p class="body" data-step="5" style="font-size:28px;margin-top:50px">Agents can now build requirement 2 <mark>on demand</mark>.</p>
+</section>
+
+<section class="scene">
+  <span class="kicker">Live demo</span>
+  <h1>Pace Loop: say one sentence, see the gap</h1>
+  <svg class="sketch" width="1400" height="440" viewBox="0 0 1400 440">
+    <g class="draw"><path class="ink thin" d="M40 380 H1340"/></g>
+    <text x="40" y="412" class="t-label muted" font-size="16">time →</text>
+    <path class="ink draw" data-step="1" d="M40 300 C120 140 180 140 240 300 S330 120 420 260 L480 360 L560 360 C620 160 700 140 760 280 S860 170 940 250 L1000 360 L1080 360 C1140 180 1220 160 1300 290"/>
+    <text x="40" y="40" font-size="20" data-step="1">— reference reel</text>
+    <path class="ink acc draw" data-step="2" d="M40 320 C110 200 170 210 230 320 S300 180 380 300 L450 360 L520 360 C600 240 690 230 760 320 S880 230 960 300 L1020 360 L1060 360 C1140 230 1230 220 1300 320"/>
+    <text x="40" y="72" font-size="20" class="accent" data-step="2">— my take</text>
+    <text x="560" y="90" class="hand" font-size="36" data-step="3">all feedback comes from the gap</text>
+    <g data-step="4" class="pop"><rect x="1120" y="10" width="200" height="50" class="ink acc thin fill-paper"/><text x="1220" y="43" text-anchor="middle" class="accent" font-size="18" style="letter-spacing:.14em;font-weight:600">LIVE DEMO</text></g>
+  </svg>
+  <p class="src">apps/pace-loop · built 14 Oct 2026 · traces are illustrative</p>
+</section>
+
+<section class="scene">
+  <h1>Other loops I built</h1>
+  <div class="row" style="gap:40px;margin-top:20px">
+    <div class="card" data-step="1" style="width:400px;min-height:280px">
+      <span class="label">Hoop Coach</span>
+      <p class="body" style="font-size:24px;margin:12px 0 6px">Every shot scored make or miss, with my pose</p>
+      <p class="small" style="font-size:18px">99.3% correct on 142 labelled shots</p>
+    </div>
+    <div class="card" data-step="2" style="width:400px;min-height:280px">
+      <span class="label">Piano sheets</span>
+      <p class="body" style="font-size:24px;margin:12px 0 6px">A practice sheet from one sentence</p>
+      <p class="small" style="font-size:18px">LilyPond skill · four practice apps</p>
+    </div>
+    <div class="card" data-step="3" style="width:400px;min-height:280px">
+      <span class="label">GTA VI guide skill</span>
+      <p class="body" style="font-size:24px;margin:12px 0 14px">A voice “play mode” while I play</p>
+      <svg width="340" height="90" viewBox="0 0 340 90">
+        <rect class="ink acc fill-soft draw" data-step="3" x="0" y="8" width="300" height="28"/><text x="306" y="30" font-size="17" class="accent">100%</text>
+        <rect class="ink fill-paper draw" data-step="3" x="0" y="52" width="21" height="28"/><text x="30" y="74" font-size="17">7% without the skill</text>
+      </svg>
+    </div>
+  </div>
+  <p class="hand" data-step="4" style="font-size:32px;margin-top:36px">none of them is a habit yet</p>
+</section>
+
+<section class="scene">
+  <h1>Thinking spaces: I sketch, the AI answers on the canvas</h1>
+  <div class="row" style="gap:70px;margin-top:20px">
+    <div class="col" style="gap:22px;width:640px">
+      <div data-step="1"><b style="font-weight:500;font-size:24px">Draw Refine loop</b><div class="small" style="font-size:18px">“The feedback loop works”</div></div>
+      <div data-step="2"><b style="font-weight:500;font-size:24px">Inline Draw Chat</b><div class="small" style="font-size:18px">“Best of the three experiments”</div></div>
+      <div data-step="3"><b style="font-weight:500;font-size:24px">ThinkBoard</b><div class="small" style="font-size:18px">“limited practical utility”</div></div>
+      <div data-step="4"><b style="font-weight:500;font-size:24px">Decision Tree Canvas</b><div class="small" style="font-size:18px">Claude branches a problem. I click a node and add context.</div></div>
+    </div>
+    <div class="col" data-step="5" style="gap:14px;width:520px">
+      <span class="label">Andy Matuschak, for in-context learning</span>
+      <span class="body" style="font-size:24px">tractable immersion</span>
+      <span class="body" style="font-size:24px">guidance in action</span>
+      <span class="body" style="font-size:24px">synthesized dynamic media</span>
+      <span class="body accent" style="font-size:24px">dynamic practice</span>
+    </div>
+  </div>
+</section>
+
+<section class="scene">
+  <span class="kicker">The guardrail</span>
+  <p class="lede" style="margin-top:40px">
+    <span data-step="1">Never automate the <mark data-fx="2">primitive</mark></span><br>
+    <span data-step="1">the learner is trying to internalize.</span>
+  </p>
+  <p class="body" data-step="3" style="font-size:26px;margin-top:60px">Sometimes the loop should even slow down:<br><span class="muted">delayed feedback can restore reflection. (Desmos)</span></p>
+  <p class="src">my note: Role of AI in learning is nuanced, 18 Jun 2026</p>
+</section>
+
+<section class="scene">
+  <span class="kicker">A bridge</span>
+  <p class="body" style="font-size:34px;line-height:1.35;max-width:1250px" data-dim="2">
+    <span data-step="0">Learning to solve problems means</span>
+    <span data-step="1">learning to build a <mark data-fx="1">language</mark> for that problem’s whole space of possibilities.</span>
+  </p>
+  <p class="lede" data-step="2" style="margin-top:50px">A skill is a <mark data-fx="3">notation</mark> for a method.</p>
+  <p class="src">my note: Intelligence as language building + effective problem space exploration</p>
+</section>
+
+<!-- ═════ 9 · CLOSE ═════ -->
+<section class="scene" data-chapter="Close">
+  <p class="lede" style="margin-top:80px">
+    <span>Every loop I build</span><br>
+    <span data-step="1">ends where this talk started:</span><br>
+    <span data-step="2" class="accent">in the review.</span>
+  </p>
+  <svg class="abs" style="left:1180px;top:380px" width="220" height="220" viewBox="0 0 100 100" data-step="2">
+    <g class="draw spin" data-step="2"><path class="ink acc" d="M80 50 A30 30 0 1 1 65 24 M58 14 L67 24 L55 30"/></g>
+  </svg>
+  <p class="label" data-step="3" style="margin-top:80px">Lucas Soares · Automata Learning Lab</p>
+</section>
+
+<!-- ===================== SCENES END ======================= -->
+  <div id="timeline"><div class="rail"></div><div class="fill"></div>
+    <div id="mascot"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 12 C7 4.5 25 4.5 25 12 V22 C25 28.5 7 28.5 7 22 Z" style="fill:var(--paper)"/>
+      <path d="M8.5 8.5 L7 2.5 L12 6 M23.5 8.5 L25 2.5 L20 6"/>
+      <path d="M7 15 C4.5 18 5 23 8.5 25.5 M25 15 C27.5 18 27 23 23.5 25.5"/>
+      <circle cx="12" cy="12.5" r="3.7" style="fill:var(--paper)"/><circle cx="20" cy="12.5" r="3.7" style="fill:var(--paper)"/>
+      <circle class="eye" cx="12.5" cy="12.8" r="1.6" fill="currentColor" stroke="none"/><circle class="eye" cx="20.5" cy="12.8" r="1.6" fill="currentColor" stroke="none"/>
+      <path d="M15 15.6 L16 18.4 L17 15.6 Z" style="fill:var(--accent)" stroke="none"/>
+      <path d="M12 21 q1.3 1.3 2.6 0 q1.3 1.3 2.6 0 q1.3 1.3 2.6 0 M13.3 24 q1.3 1.3 2.6 0 q1.3 1.3 2.6 0" stroke-width="1"/>
+      <path d="M13 28 v2.5 M19 28 v2.5" style="stroke:var(--accent)"/>
+    </svg></div>
+  </div>
+</div>
+
+<script>
+/* ===== scene-deck engine (no edits needed) ===== */
+(() => {
+  const stage = document.getElementById('stage');
+  const scenes = [...document.querySelectorAll('.scene')];
+  const SHAPES = 'path,line,polyline,polygon,circle,ellipse,rect';
+  const KEYS = ['step', 'fx', 'dim', 'out'];
+
+  // Prep draw-on shapes: measure stroke length, stagger children.
+  document.querySelectorAll('.draw').forEach(g => {
+    if (!g.hasAttribute('data-step')) g.dataset.step = 0;
+    const shapes = g.matches(SHAPES) ? [g] : [...g.querySelectorAll(SHAPES)];
+    shapes.forEach((s, i) => {
+      if (s.getAttribute('stroke-dasharray')) return s.classList.add('draw-fade'); // keep authored dashes; fade instead
+      s.classList.add('draw-shape');
+      s.style.setProperty('--len', Math.ceil(s.getTotalLength ? s.getTotalLength() : 2000) + 1);
+      if (!s.style.getPropertyValue('--i')) s.style.setProperty('--i', i);
+    });
+  });
+
+  // Flatten scenes into a global step list; chapters start at scenes with data-chapter.
+  const steps = [], chapters = [];
+  scenes.forEach((sc, i) => {
+    const nums = [...sc.querySelectorAll(KEYS.map(k => `[data-${k}]`).join())]
+      .flatMap(e => KEYS.map(k => +e.dataset[k] || 0));
+    const n = Math.max(0, ...nums);
+    if (sc.dataset.chapter || !chapters.length) chapters.push({ title: sc.dataset.chapter || '', start: steps.length });
+    for (let k = 0; k <= n; k++) steps.push([i, k]);
+  });
+  const last = Math.max(1, steps.length - 1);
+
+  // Timeline dots
+  const tl = document.getElementById('timeline'), fill = tl.querySelector('.fill'), mascot = document.getElementById('mascot');
+  const dots = chapters.map((c, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot'; d.style.left = (c.start / last * 100) + '%';
+    d.innerHTML = `<b>${i + 1}</b>` + (c.title ? `<i>${c.title}</i>` : '');
+    tl.appendChild(d); return d;
+  });
+
+  function apply(sc, k) {
+    for (const e of sc.querySelectorAll('[data-step]')) e.classList.toggle('on', k >= +e.dataset.step);
+    for (const e of sc.querySelectorAll('[data-fx]')) e.classList.toggle('fx-on', k >= +e.dataset.fx);
+    for (const e of sc.querySelectorAll('[data-dim]')) e.classList.toggle('dimmed', k >= +e.dataset.dim);
+    for (const e of sc.querySelectorAll('[data-out]')) e.classList.toggle('gone', k >= +e.dataset.out);
+  }
+  function instant(sc, k) { sc.classList.add('reset'); apply(sc, k); sc.offsetWidth; sc.classList.remove('reset'); }
+  scenes.forEach(sc => instant(sc, -1));
+
+  let cur = -1, active = -1;
+  const timers = new Map();
+  function go(g, animate = true) {
+    g = Math.max(0, Math.min(steps.length - 1, g | 0));
+    if (g === cur) return;
+    const forward = g > cur, [si, k] = steps[g];
+    if (si !== active) {
+      const old = scenes[active];
+      if (old) { old.classList.remove('active'); timers.set(old, setTimeout(() => instant(old, -1), 500)); }
+      const sc = scenes[si];
+      clearTimeout(timers.get(sc));
+      // Entering a scene mid-way (going back / seeking) shows its state at once.
+      instant(sc, animate && forward && k === 0 ? -1 : k);
+      sc.classList.add('active'); active = si;
+    }
+    apply(scenes[si], k);
+    mascot.classList.toggle('back', !forward && cur !== -1);
+    if (cur !== -1) { mascot.classList.add('walk'); clearTimeout(go.w); go.w = setTimeout(() => mascot.classList.remove('walk'), 550); }
+    cur = g;
+    const pct = cur / last * 100 + '%';
+    fill.style.width = pct; mascot.style.left = pct;
+    dots.forEach((d, i) => d.classList.toggle('past', chapters[i].start <= cur));
+    history.replaceState(null, '', '#' + cur);
+  }
+
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const K = e.key;
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(K)) go(cur + 1);
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(K)) go(cur - 1);
+    else if (K === 'Home') go(0);
+    else if (K === 'End') go(steps.length - 1);
+    else if (/^[1-9]$/.test(K) && chapters[K - 1]) go(chapters[K - 1].start);
+    else if (K === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    else return;
+    e.preventDefault();
+  });
+
+  // Click or drag the timeline to scrub.
+  const seek = e => { const r = tl.getBoundingClientRect(); go(Math.round((e.clientX - r.left) / r.width * last)); };
+  tl.addEventListener('pointerdown', e => { tl.setPointerCapture(e.pointerId); seek(e); tl.onpointermove = seek; });
+  tl.addEventListener('pointerup', () => tl.onpointermove = null);
+
+  const fit = () => { const s = Math.min(innerWidth / 1600, innerHeight / 900); stage.style.transform = `translate(-50%,-50%) scale(${s})`; };
+  addEventListener('resize', fit); fit();
+  const h = +location.hash.slice(1) || 0; go(h, h === 0);
+  window.deck = { go, steps, chapters, get cur() { return cur; } };
+})();
+</script>
+</body>
+</html>
